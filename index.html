@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The romance of Archaeology and Gold</title>
+
+<style>
+  :root{
+    /* master scale: “like 110% zoom”, but a touch gentler */
+    --ui-scale: 1.08;
+
+    /* spacing (tight, normal-feeling stanza spacing) */
+    --stanza-gap: calc(34px * var(--ui-scale));
+    --title-left-pad: calc(8vw * 1); /* keep canonical */
+    --container-right-col: calc(420px * var(--ui-scale));
+
+    /* highlight/dim */
+    --dim-opacity: 0.42;
+    --dim-contrast: 0.92;
+    --dim-saturate: 0.98;
+
+    /* reveal thresholds */
+    --reveal-threshold: 0.56;
+    --image-threshold: 0.56;
+
+    /* registration marks (JS updates this) */
+    --marks-opacity: 0.00;         /* 0..~0.08 */
+
+    /* “typewriter” replacement */
+    --ui-narrow: "Arial Narrow", Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    font-family: "Garamond", Georgia, serif;
+    background: #f7f5f1;
+    color: #111;
+    line-height: 1.55;
+
+    /* overall size lift */
+    font-size: calc(16px * var(--ui-scale));
+  }
+
+  /* barely perceptible “paper tone wash” */
+  body::before{
+    content:"";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(1200px 800px at 15% 10%, rgba(90,70,40,0.035), transparent 65%),
+      radial-gradient(900px 700px at 85% 25%, rgba(90,70,40,0.028), transparent 60%),
+      radial-gradient(1200px 900px at 50% 90%, rgba(90,70,40,0.03), transparent 70%),
+      linear-gradient(to bottom, rgba(255,255,255,0.02), rgba(0,0,0,0.018));
+    mix-blend-mode: multiply;
+    opacity: 1;
+  }
+
+  /* ===== HAIRLINE “REGISTRATION MARKS” (tiny corner ticks + subtle variations) ===== */
+  #regMarks{
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0; /* behind all content */
+    opacity: var(--marks-opacity);
+    transition: opacity 240ms ease;
+    mix-blend-mode: multiply;
+  }
+
+  /* four corners, drawn as subtle L-shaped ticks */
+  #regMarks::before{
+    content:"";
+    position: absolute;
+    inset: 0;
+
+    /* tune */
+    --m: 18px;   /* corner inset margin */
+    --l: 14px;   /* tick length */
+    --t: 1px;    /* tick thickness */
+    --c: rgba(35, 45, 60, 0.30); /* multiplied + opacity-controlled above */
+
+    background:
+      /* top-left */
+      linear-gradient(var(--c), var(--c)) left var(--m) top var(--m) / var(--l) var(--t) no-repeat,
+      linear-gradient(var(--c), var(--c)) left var(--m) top var(--m) / var(--t) var(--l) no-repeat,
+
+      /* top-right */
+      linear-gradient(var(--c), var(--c)) right var(--m) top var(--m) / var(--l) var(--t) no-repeat,
+      linear-gradient(var(--c), var(--c)) right var(--m) top var(--m) / var(--t) var(--l) no-repeat,
+
+      /* bottom-left */
+      linear-gradient(var(--c), var(--c)) left var(--m) bottom var(--m) / var(--l) var(--t) no-repeat,
+      linear-gradient(var(--c), var(--c)) left var(--m) bottom var(--m) / var(--t) var(--l) no-repeat,
+
+      /* bottom-right */
+      linear-gradient(var(--c), var(--c)) right var(--m) bottom var(--m) / var(--l) var(--t) no-repeat,
+      linear-gradient(var(--c), var(--c)) right var(--m) bottom var(--m) / var(--t) var(--l) no-repeat;
+    filter: blur(0.12px);
+  }
+
+  /* subtle variations: mid-edge ticks + tiny center crosshair */
+  #regMarks::after{
+    content:"";
+    position: absolute;
+    inset: 0;
+
+    --m2: 18px;  /* edge inset */
+    --l2: 11px;  /* tick length */
+    --t2: 1px;   /* thickness */
+    --c2: rgba(35, 45, 60, 0.22);
+
+    background:
+      /* top center */
+      linear-gradient(var(--c2), var(--c2)) left 50% top var(--m2) / var(--l2) var(--t2) no-repeat,
+      linear-gradient(var(--c2), var(--c2)) left 50% top var(--m2) / var(--t2) var(--l2) no-repeat,
+
+      /* bottom center */
+      linear-gradient(var(--c2), var(--c2)) left 50% bottom var(--m2) / var(--l2) var(--t2) no-repeat,
+      linear-gradient(var(--c2), var(--c2)) left 50% bottom var(--m2) / var(--t2) var(--l2) no-repeat,
+
+      /* left center */
+      linear-gradient(var(--c2), var(--c2)) left var(--m2) top 50% / var(--l2) var(--t2) no-repeat,
+      linear-gradient(var(--c2), var(--c2)) left var(--m2) top 50% / var(--t2) var(--l2) no-repeat,
+
+      /* right center */
+      linear-gradient(var(--c2), var(--c2)) right var(--m2) top 50% / var(--l2) var(--t2) no-repeat,
+      linear-gradient(var(--c2), var(--c2)) right var(--m2) top 50% / var(--t2) var(--l2) no-repeat,
+
+      /* tiny center crosshair */
+      linear-gradient(var(--c2), var(--c2)) left 50% top 50% / 16px 1px no-repeat,
+      linear-gradient(var(--c2), var(--c2)) left 50% top 50% / 1px 16px no-repeat;
+    filter: blur(0.10px);
+    opacity: 0.78;
+  }
+
+  /* keep end note blank */
+  body.end-mode #regMarks{ opacity: 0 !important; }
+  /* ================================================ */
+
+  .title-slide {
+    min-height: 76vh;
+    display: flex;
+    align-items: center;
+    padding-left: var(--title-left-pad);
+    position: relative;
+    z-index: 1;
+  }
+
+  .title h1 {
+    font-size: calc(2.2rem * var(--ui-scale));
+    font-weight: normal;
+    margin: 0 0 0.5rem 0;
+  }
+
+  .title p {
+    font-size: calc(1.1rem * var(--ui-scale));
+    margin: 0;
+  }
+
+  /* ===== Title hover effect ===== */
+  .title h1 .word-arch,
+  .title h1 .word-gold{
+    display: inline-block;
+    transition: color 220ms ease, text-decoration-color 220ms ease, text-underline-offset 220ms ease;
+  }
+
+  .title h1:hover .word-arch{
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: rgba(17,17,17,0.85);
+  }
+
+  .title h1:hover .word-gold{
+    color: #b08d28;
+  }
+  /* ================================================ */
+
+  /* ===== LANG TOGGLE ===== */
+  .lang-toggle{
+    margin-top: calc(14px * var(--ui-scale));
+    display: inline-flex;
+    align-items: center;
+    user-select: none;
+  }
+
+  .lang-switch{
+    position: relative;
+    width: calc(118px * var(--ui-scale));
+    height: calc(22px * var(--ui-scale));
+    border: 1px solid rgba(0,0,0,0.22);
+    border-radius: 7px;
+    background: rgba(247,245,241,0.95);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    box-sizing: border-box;
+  }
+
+  .lang-switch button{
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    font-family: "Garamond", Georgia, serif;
+    font-size: calc(0.72rem * var(--ui-scale));
+    color: rgba(17,17,17,0.85);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    letter-spacing: 0.03em;
+  }
+
+  .lang-switch .thumb{
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc(50% - 1px);
+    border-radius: 6px;
+    background: rgba(255,255,255,0.82);
+    border: 1px solid rgba(0,0,0,0.18);
+    box-shadow: 0 6px 14px rgba(0,0,0,0.10);
+    transform: translateX(0);
+    transition: transform 260ms ease;
+    pointer-events: none;
+    box-sizing: border-box;
+  }
+
+  .lang-switch.is-es .thumb{ transform: translateX(100%); }
+
+  .lang-switch .side{
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1;
+    padding: 0;
+  }
+
+  .lang-switch .side.active{ color: rgba(17,17,17,0.96); }
+  .lang-switch .side.inactive{ color: rgba(17,17,17,0.55); }
+  /* ================================================ */
+
+  .container {
+    display: grid;
+    grid-template-columns: 1fr var(--container-right-col);
+    gap: calc(4vw * 1);
+    padding: 0 6vw 120vh 8vw;
+    position: relative;
+    z-index: 1;
+  }
+
+  .poem { max-width: calc(560px * var(--ui-scale)); }
+
+  .stanza-wrapper{ margin: 0 0 var(--stanza-gap) 0; }
+  .stanza-wrapper:last-child{ margin-bottom: 0; }
+
+  .stanza {
+    opacity: 0;
+    transition: opacity 1.35s ease-in-out;
+    will-change: opacity;
+  }
+
+  .stanza.show { opacity: 1; }
+
+  .stanza-wrapper.dim .stanza{
+    opacity: var(--dim-opacity);
+    filter: contrast(var(--dim-contrast)) saturate(var(--dim-saturate));
+    transition: opacity 0.95s ease-in-out, filter 0.95s ease-in-out;
+  }
+  .stanza-wrapper.related .stanza{
+    opacity: 1;
+    filter: none;
+    transition: opacity 0.95s ease-in-out, filter 0.95s ease-in-out;
+  }
+  .poem.fully-readable .stanza-wrapper .stanza{
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  /* IMAGE (desktop) */
+  .image-column {
+    position: fixed;
+    right: 6vw;
+    top: 30%;
+    transform: translateY(-30%);
+    width: var(--container-right-col);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .image-frame {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    height: 60vh;
+  }
+
+  /* ===== Gentle “paper edge / mounted artwork” treatment (additive, keeps shadow) ===== */
+  .image-frame img {
+    max-width: 60%;
+    max-height: 100%;
+    opacity: 0;
+    transition: opacity 1s ease;
+
+    /* paper edge */
+    border: 1px solid rgba(176, 141, 40, 0.22); /* warm, subtle */
+    background: #f7f5f1;
+
+    /* keep existing depth + add a faint inner highlight */
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.18),
+      inset 0 0 0 1px rgba(255,255,255,0.55),
+      inset 0 0 18px rgba(255,255,255,0.22);
+  }
+  /* ================================================ */
+
+  .image-frame img.visible { opacity: 1; }
+
+  .image-link{
+    pointer-events: auto;
+    display: inline-block;
+  }
+
+  /* CAPTION PANEL (desktop) */
+  .caption-panel {
+    position: fixed;
+    right: 6vw;
+    bottom: 6vh;
+    width: var(--container-right-col);
+    max-height: 35vh;
+    overflow-y: auto;
+
+    font-family: var(--ui-narrow);
+    font-size: calc(0.72rem * var(--ui-scale));
+    line-height: 1.45;
+    color: #222;
+
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    z-index: 2;
+  }
+
+  .caption-panel.visible { opacity: 1; }
+  .caption-panel p { margin: 0 0 0.65rem 0; }
+  .caption-panel a { color: #111; text-decoration: underline; }
+
+  /* ===== END NOTE ===== */
+  .end-spacer{ height: 105vh; }
+
+  .end-note{
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10vh 8vw;
+    background: #f7f5f1;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 700ms ease;
+    z-index: 50;
+  }
+
+  .end-note .note-inner{
+    max-width: 720px;
+    text-align: center;
+    font-family: "Garamond", Georgia, serif;
+    color: rgba(17,17,17,0.92);
+    line-height: 1.45;
+  }
+
+  .end-note .note-inner p{
+    margin: 0;
+    font-size: calc(0.98rem * var(--ui-scale));
+  }
+
+  .end-note .note-inner a{
+    color: rgba(17,17,17,0.92);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  body.end-mode .end-note{
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body.end-mode .container,
+  body.end-mode .image-column,
+  body.end-mode .caption-panel{
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 500ms ease;
+  }
+  /* ================================================ */
+
+  /* ===== RETURN TO TOP button (right side, appears after some scroll, stays through end-note) ===== */
+  .return-top{
+    position: fixed;
+    right: 6vw;
+    bottom: 2.6vh;
+    z-index: 120; /* above end-note */
+
+    font-family: var(--ui-narrow);
+    font-size: calc(0.70rem * var(--ui-scale));
+    letter-spacing: 0.02em;
+    color: rgba(17,17,17,0.80);
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms ease;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .return-top.is-visible{
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* keep visible during end-mode */
+  body.end-mode .return-top{
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  /* ================================================ */
+
+
+  /* =======================================================================
+     OPTION A: MOBILE/TABLET RESPONSIVE “STICKY IMAGE MODULE”
+     - poem remains primary
+     - image + caption move into the flow and stay sticky near the top
+     - preserves scroll-driven swapping without fixed-right-column limitations
+     ======================================================================= */
+
+@media (max-width: 900px) {
+  /* Keep poem first and readable */
+  .container {
+    grid-template-columns: 1fr;
+    padding: 0 7vw 120vh 7vw;
+  }
+
+  /* Keep the image floating (not static at the bottom) */
+  .image-column {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    top: 18%;
+    transform: translateX(-50%);
+    width: min(86vw, 520px);
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  .image-frame {
+    height: 34vh;
+    align-items: flex-start;
+  }
+
+  .image-frame img {
+    max-width: 78%;
+    max-height: 100%;
+    opacity: 0; /* keep JS-driven fade */
+  }
+
+  .image-frame img.visible { opacity: 1; }
+
+  /* Caption becomes a readable “drawer” */
+  .caption-panel {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    bottom: 7vh;
+    transform: translateX(-50%);
+    width: min(86vw, 520px);
+    max-height: 26vh;
+
+    opacity: 0; /* keep JS-driven fade */
+    z-index: 7;
+
+    /* readability */
+    background: rgba(247,245,241,0.92);
+    border: 1px solid rgba(0,0,0,0.12);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    backdrop-filter: blur(6px);
+  }
+
+  .caption-panel.visible { opacity: 1; }
+
+  /* Ensure the Return-to-top button stays above everything */
+  .return-top{
+    z-index: 120;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- registration marks layer -->
+<div id="regMarks" aria-hidden="true"></div>
+
+<section class="title-slide">
+  <div class="title">
+    <h1 id="titleH1">
+      <span id="titlePrefix">The romance of</span>
+      <span class="word-arch" id="titleArch">Archaeology</span>
+      <span id="titleAnd">and</span>
+      <span class="word-gold" id="titleGold">Gold</span>
+    </h1>
+
+    <p id="byline">a poem by isaac a. vargas</p>
+
+    <div class="lang-toggle" aria-label="Language toggle">
+      <div class="lang-switch" id="langSwitch">
+        <div class="thumb" aria-hidden="true"></div>
+        <button type="button" id="langBtn" aria-pressed="false">
+          <span class="side active" id="langEn">EN</span>
+          <span class="side inactive" id="langEs">ES</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container">
+  <div class="poem" id="poemRoot">
+
+    <div class="stanza-wrapper" data-image="1"><div class="stanza" data-i="0">
+      Before I could attend to the ever-growing romance of our treasured minerals,<br>
+      before I could count the fortune we stumbled upon east of the island,
+    </div></div>
+
+    <div class="stanza-wrapper" data-image="2"><div class="stanza" data-i="1">
+      instead,
+    </div></div>
+
+    <div class="stanza-wrapper" data-image="2"><div class="stanza" data-i="2">
+      I was left to describe the ruins and the wildflowers that consequently bloomed<br>
+      in reds, in greens, in the colors only you could see.
+    </div></div>
+
+    <div class="stanza-wrapper" data-image="3"><div class="stanza" data-i="3">
+      You were something like a temple builder’s muse,<br>
+      and stained glass that told tales of our human history.
+    </div></div>
+
+    <div class="stanza-wrapper" data-image="4"><div class="stanza" data-i="4">
+      Before our walls collapsed,<br>
+      before our imaginations went their separate ways,
+    </div></div>
+
+    <div class="stanza-wrapper" data-image="4"><div class="stanza" data-i="5">
+      I was postured to gather you a bouquet,<br>
+      handpicked from the gardens of an aristocrat’s palace,<br>
+      where there were banquets and no risk of meeting one’s enemies.
+    </div></div>
+
+    <div class="stanza-wrapper" data-image="5"><div class="stanza" data-i="6">
+      You were something like striking gold,<br>
+      and swinging a pick axe turned my sweat to blood, to ink.
+    </div></div>
+
+    <div class="stanza-wrapper" data-image="5"><div class="stanza" data-i="7"><em>
+      Mountains could fall on me and hills could cover the mess,<br>
+      but hell hath no fury like a poet trapped in a mine of your memory.
+    </em></div></div>
+
+    <div class="stanza-wrapper" data-image="6"><div class="stanza" data-i="8">
+      To discover you was, in fact,<br>
+      to discover the finest evidence of all that lives under the light’s order.
+    </div></div>
+
+    <div class="stanza-wrapper" data-image="6"><div class="stanza" data-i="9">
+      Soon, very soon, the ruins will beg to be fixed,<br>
+      reassigned and laid over an architect’s plan to build, once more,<br>
+      something for lovers to excavate anew.
+    </div></div>
+
+  </div>
+</section>
+
+<div class="image-column">
+  <div class="image-frame">
+    <a id="activeImageLink" class="image-link" href="#" target="_blank" rel="noopener noreferrer" aria-label="Open artwork source in new tab">
+      <img id="activeImage" alt="">
+    </a>
+  </div>
+</div>
+
+<div id="captionPanel" class="caption-panel"></div>
+
+<!-- END: extra scroll + sentinel -->
+<div class="end-spacer" id="endSpacer">
+  <div id="endSentinel" style="height:1px;"></div>
+</div>
+
+<!-- END NOTE overlay -->
+<div class="end-note" id="endNote" aria-hidden="true">
+  <div class="note-inner" id="endNoteInner"></div>
+</div>
+
+<!-- Return to top -->
+<button class="return-top" id="returnTopBtn" type="button" aria-label="Return to top">
+  Return to top &#8593;
+</button>
+
+<script>
+  const poemRoot = document.getElementById('poemRoot');
+  const captionPanel = document.getElementById('captionPanel');
+  const activeImage = document.getElementById('activeImage');
+  const activeImageLink = document.getElementById('activeImageLink');
+
+  // registration marks node
+  const regMarks = document.getElementById('regMarks');
+
+  // title nodes
+  const titlePrefix = document.getElementById('titlePrefix');
+  const titleArch = document.getElementById('titleArch');
+  const titleAnd = document.getElementById('titleAnd');
+  const titleGold = document.getElementById('titleGold');
+  const byline = document.getElementById('byline');
+
+  // lang toggle nodes
+  const langSwitch = document.getElementById('langSwitch');
+  const langBtn = document.getElementById('langBtn');
+  const langEn = document.getElementById('langEn');
+  const langEs = document.getElementById('langEs');
+
+  // end note nodes
+  const endSentinel = document.getElementById('endSentinel');
+  const endNote = document.getElementById('endNote');
+  const endNoteInner = document.getElementById('endNoteInner');
+
+  // return to top
+  const returnTopBtn = document.getElementById('returnTopBtn');
+
+  const stanzas = document.querySelectorAll('.stanza-wrapper');
+  const stanzaEls = document.querySelectorAll('.stanza');
+
+  const images = [
+    {
+      src: "images_folder/image_1.jpg",
+      tilt: "-3deg",
+      scale: 1.00,
+      link: "https://www.metmuseum.org/art/collection/search/283219",
+      caption: `<p><strong>The Grizzly Giant, Mariposa Grove, Yosemite</strong><br>
+      Carleton E. Watkins (American, 1829–1916)</p>
+      <p>When he was twenty-one Carleton Watkins left Oneonta, New York, for California, following the example of Collis P. Huntington, another Oneonta native who had moved to California to make his fortune. After a stint in Huntington's store in Sacramento, Watkins moved to San Francisco where he chanced into an apprenticeship with Robert Vance, the famous daguerreotypist. By 1858 Watkins had established an independent practice, photographing mining operations and land claims for financiers who were building their careers in the lap of the new state.</p>
+      <p><a href="https://www.metmuseum.org/art/collection/search/283219" target="_blank" rel="noopener noreferrer">READ MORE</a></p>`
+    },
+    {
+      src: "images_folder/image_2.jpg",
+      tilt: "2deg",
+      scale: 1.10,
+      link: "https://www.metmuseum.org/art/collection/search/15988",
+      caption: `<p><strong>Wildflowers</strong><br>
+      Ellen Robbins (1828–1905)</p>
+      <p><a href="https://www.metmuseum.org/art/collection/search/15988" target="_blank" rel="noopener noreferrer">READ MORE</a></p>`
+    },
+    {
+      src: "images_folder/image_3.jpg",
+      tilt: "-2deg",
+      scale: 1.00,
+      link: "https://www.metmuseum.org/art/collection/search/266109",
+      caption: `<p><strong>Cloisters of the Church of Saint John of the Kings, Toledo, Spain</strong><br>
+      Charles Clifford (Welsh, 1819–1863)</p>
+      <p>Saint John of the Kings was one of the best examples of High Gothic architecture in Spain. When Clifford photographed the church and its adjoining cloister, they were in need of repair because of damage incurred in the Napoleonic Wars. As a native Englishman, Clifford was imbued with Romantic notions of ruins—of their symbolic evidence of the grandeur of human aspirations and of their inevitably temporal nature.</p>
+      <p><a href="https://www.metmuseum.org/art/collection/search/266109" target="_blank" rel="noopener noreferrer">READ MORE</a></p>`
+    },
+    {
+      src: "images_folder/image_4.jpg",
+      tilt: "2.5deg",
+      scale: 1.10,
+      link: "https://www.metmuseum.org/art/collection/search/4514",
+      caption: `<p><strong>Flower Pot, ca. 1830</strong><br>
+      Made in Mexico</p>
+      <p>As a result of European Neoclassicism, new colors and styles were introduced in the production of Mexican ceramics in the nineteenth century.</p>
+      <p><a href="https://www.metmuseum.org/art/collection/search/4514" target="_blank" rel="noopener noreferrer">READ MORE</a></p>`
+    },
+    {
+      src: "images_folder/image_5.jpg",
+      tilt: "-2deg",
+      scale: 1.10,
+      link: "https://www.metmuseum.org/art/collection/search/252349",
+      caption: `<p><strong>Gold Flower</strong><br>
+      Early Minoan II–III, ca. 2300–2100 BCE</p>
+      <p>Hairpin in the shape of a flower.</p>
+      <p><a href="https://www.metmuseum.org/art/collection/search/252349" target="_blank" rel="noopener noreferrer">READ MORE</a></p>`
+    },
+    {
+      src: "images_folder/image_6.jpg",
+      tilt: "1.5deg",
+      scale: 1.10,
+      link: "https://www.metmuseum.org/art/collection/search/336582",
+      caption: `<p><strong>A Tomb and Studies of Windows in the Church of Valmont Abbey</strong><br>
+      Eugène Delacroix (French, 1798–1863)</p>
+      <p>Above all, the old church, half-ruined, where there were tombs, great Gothic windows with dark stained glass, and vaults containing the foundations of the abbey, all of these things inspired a host of romantic ideas.</p>
+      <p><a href="https://www.metmuseum.org/art/collection/search/336582" target="_blank" rel="noopener noreferrer">READ MORE</a></p>`
+    }
+  ];
+
+  const filmUrl = "https://youtu.be/8Je9HcfPuhU?si=3pUOg-hsK-Ok294j";
+
+  const i18n = {
+    en: {
+      htmlLang: "en",
+      title: { prefix: "The romance of", arch: "Archaeology", and: "and", gold: "Gold" },
+      byline: "a poem by isaac a. vargas",
+      returnTopText: "Return to top \u2191",
+      returnTopAria: "Return to top",
+      stanzasHTML: [
+        `Before I could attend to the ever-growing romance of our treasured minerals,<br>
+         before I could count the fortune we stumbled upon east of the island,`,
+        `instead,`,
+        `I was left to describe the ruins and the wildflowers that consequently bloomed<br>
+         in reds, in greens, in the colors only you could see.`,
+        `You were something like a temple builder’s muse,<br>
+         and stained glass that told tales of our human history.`,
+        `Before our walls collapsed,<br>
+         before our imaginations went their separate ways,`,
+        `I was postured to gather you a bouquet,<br>
+         handpicked from the gardens of an aristocrat’s palace,<br>
+         where there were banquets and no risk of meeting one’s enemies.`,
+        `You were something like striking gold,<br>
+         and swinging a pick axe turned my sweat to blood, to ink.`,
+        `<em>Mountains could fall on me and hills could cover the mess,<br>
+         but hell hath no fury like a poet trapped in a mine of your memory.</em>`,
+        `To discover you was, in fact,<br>
+         to discover the finest evidence of all that lives under the light’s order.`,
+        `Soon, very soon, the ruins will beg to be fixed,<br>
+         reassigned and laid over an architect’s plan to build, once more,<br>
+         something for lovers to excavate anew.`
+      ],
+      captionsHTML: images.map(img => img.caption),
+      endNoteHTML:
+        `<p>
+          Lines from an earlier draft featured in the short film
+          <a href="${filmUrl}" target="_blank" rel="noopener noreferrer">“Don't Text Your Ex.”</a>
+          (December&nbsp;2025).<br>
+          <em>This site presents the finalized poem.</em>
+        </p>`
+    },
+
+    es: {
+      htmlLang: "es",
+      title: { prefix: "El romance de la", arch: "Arqueología", and: "y el", gold: "Oro" },
+      byline: "un poema de isaac a. vargas",
+      returnTopText: "volver al inicio \u2191",
+      returnTopAria: "volver al inicio",
+      stanzasHTML: [
+        `Antes de poder atender el romance siempre creciente de nuestros minerales preciados,<br>
+         antes de poder contar la fortuna que encontramos al este de la isla,`,
+        `en su lugar,`,
+        `me quedé describiendo las ruinas y las flores silvestres que, como consecuencia, florecieron<br>
+         en rojos, en verdes, en los colores que solo tú podías ver.`,
+        `Eras algo así como la musa de un constructor de templos,<br>
+         y dabas forma a vitrales que contaban historias de lo humano.`,
+        `Antes de que nuestras paredes se derrumbaran,<br>
+         antes de que nuestras imaginaciones tomaran caminos separados,`,
+        `me disponía a cortarte un ramo,<br>
+         elegido en los jardines del palacio de un aristócrata,<br>
+         donde había banquetes y ningún riesgo de encontrarse con los enemigos.`,
+        `Eras algo así como dar con oro,<br>
+         y blandir un pico volvía mi sudor en sangre, en tinta.`,
+        `<em>Aun si los montes cayeran sobre mí y los collados me cubrieran,<br>
+         no hay furia comparable a la de un poeta atrapado en la mina de tu memoria.</em>`,
+        `Descubrirte fue, de hecho,<br>
+         descubrir la evidencia más fina de todo lo que vive bajo el orden de la luz.`,
+        `Pronto, muy pronto, las ruinas suplicarán ser reparadas,<br>
+         reasignadas y trazadas sobre el plano de un arquitecto para construir, una vez más,<br>
+         algo que los amantes vuelvan a excavar.`
+      ],
+      captionsHTML: [
+        `<p><strong>The Grizzly Giant, Mariposa Grove, Yosemite</strong><br>
+        Carleton E. Watkins (estadounidense, 1829–1916)</p>
+        <p>Cuando tenía veintiún años, Carleton Watkins dejó Oneonta, Nueva York, para trasladarse a California, siguiendo el ejemplo de Collis P. Huntington, otro oriundo de Oneonta que se había mudado al estado para hacer fortuna. Tras un breve período trabajando en la tienda de Huntington en Sacramento, Watkins se trasladó a San Francisco, donde fortuitamente obtuvo un aprendizaje con Robert Vance, el célebre daguerrotipista. Para 1858, Watkins ya había establecido una práctica independiente, fotografiando operaciones mineras y reclamaciones de tierras para financieros que estaban forjando sus carreras en el nuevo estado.</p>
+        <p><a href="${images[0].link}" target="_blank" rel="noopener noreferrer">LEER MÁS</a></p>`,
+
+        `<p><strong>Flores silvestres</strong><br>
+        Ellen Robbins (1828–1905)</p>
+        <p><a href="${images[1].link}" target="_blank" rel="noopener noreferrer">LEER MÁS</a></p>`,
+
+        `<p><strong>Claustros de la Iglesia de San Juan de los Reyes, Toledo, España</strong><br>
+        Charles Clifford (galés, 1819–1863)</p>
+        <p>San Juan de los Reyes fue uno de los mejores ejemplos de la arquitectura gótica tardía en España. Cuando Clifford fotografió la iglesia y su claustro adyacente, ambos se encontraban en necesidad de reparación debido a los daños sufridos durante las Guerras Napoleónicas. Como inglés de nacimiento, Clifford estaba impregnado de nociones románticas sobre las ruinas, entendidas como evidencia simbólica de la grandeza de las aspiraciones humanas y de su naturaleza inevitablemente temporal.</p>
+        <p><a href="${images[2].link}" target="_blank" rel="noopener noreferrer">LEER MÁS</a></p>`,
+
+        `<p><strong>Maceta (ca. 1830)</strong><br>
+        Hecho en México</p>
+        <p>Como resultado del neoclasicismo europeo, se introdujeron nuevos colores y estilos en la producción de cerámica mexicana durante el siglo XIX.</p>
+        <p><a href="${images[3].link}" target="_blank" rel="noopener noreferrer">LEER MÁS</a></p>`,
+
+        `<p><strong>Flor de oro</strong><br>
+        Minoico Antiguo II–III, ca. 2300–2100 a. C.</p>
+        <p>Horquilla con forma de flor.</p>
+        <p><a href="${images[4].link}" target="_blank" rel="noopener noreferrer">LEER MÁS</a></p>`,
+
+        `<p><strong>Una tumba y estudios de ventanales en la iglesia de la Abadía de Valmont</strong><br>
+        Eugène Delacroix (francés, 1798–1863)</p>
+        <p>Sobre todo, la antigua iglesia, semiderruida, donde había tumbas, grandes ventanales góticos con vitrales oscuros y bóvedas que albergaban los cimientos de la abadía: todo ello inspiraba una abundancia de ideas románticas.</p>
+        <p><a href="${images[5].link}" target="_blank" rel="noopener noreferrer">LEER MÁS</a></p>`
+      ],
+      endNoteHTML:
+        `<p>
+          Algunos versos de una versión anterior aparecieron en el cortometraje
+          <a href="${filmUrl}" target="_blank" rel="noopener noreferrer">Don't Text Your Ex</a>
+          (diciembre&nbsp;de&nbsp;2025).<br>
+          <em>Aquí se presenta el poema en su versión final.</em>
+        </p>`
+    }
+  };
+
+  let currentIndex = -1;
+  let currentLang = "en";
+
+  function applyRelatedDimming(index){
+    if (poemRoot.classList.contains('fully-readable')) return;
+
+    const activeImageId = String(index + 1);
+    stanzas.forEach(w => {
+      const isRelated = w.dataset.image === activeImageId;
+      w.classList.toggle('related', isRelated);
+      w.classList.toggle('dim', !isRelated);
+    });
+  }
+
+  function checkFullyReadable(){
+    const last = stanzas[stanzas.length - 1];
+    const rect = last.getBoundingClientRect();
+
+    if (rect.top < window.innerHeight * 0.28) {
+      poemRoot.classList.add('fully-readable');
+      stanzas.forEach(w => w.classList.remove('dim','related'));
+    }
+  }
+
+  function setLanguage(lang){
+    currentLang = lang;
+    document.documentElement.lang = i18n[lang].htmlLang;
+
+    titlePrefix.textContent = i18n[lang].title.prefix;
+    titleArch.textContent = i18n[lang].title.arch;
+    titleAnd.textContent = i18n[lang].title.and;
+    titleGold.textContent = i18n[lang].title.gold;
+    byline.textContent = i18n[lang].byline;
+
+    stanzaEls.forEach((el, i) => {
+      el.innerHTML = i18n[lang].stanzasHTML[i] || el.innerHTML;
+    });
+
+    if (currentIndex >= 0) {
+      captionPanel.innerHTML = i18n[lang].captionsHTML[currentIndex];
+      captionPanel.classList.add('visible');
+    }
+
+    endNoteInner.innerHTML = i18n[lang].endNoteHTML;
+
+    // return-to-top localized
+    returnTopBtn.textContent = i18n[lang].returnTopText;
+    returnTopBtn.setAttribute('aria-label', i18n[lang].returnTopAria);
+
+    const isEs = (lang === "es");
+    langSwitch.classList.toggle('is-es', isEs);
+    langBtn.setAttribute('aria-pressed', String(isEs));
+    langEn.classList.toggle('active', !isEs);
+    langEn.classList.toggle('inactive', isEs);
+    langEs.classList.toggle('active', isEs);
+    langEs.classList.toggle('inactive', !isEs);
+  }
+
+  function updateEndMode(){
+    const rect = endSentinel.getBoundingClientRect();
+    const inEnd = rect.top < window.innerHeight * 0.60;
+    document.body.classList.toggle('end-mode', inEnd);
+    endNote.setAttribute('aria-hidden', String(!inEnd));
+  }
+
+  function updateReturnTop(){
+    const showAfter = 220; // no button at the very top
+    const visible = window.scrollY > showAfter;
+    returnTopBtn.classList.toggle('is-visible', visible);
+  }
+
+  function updateRegistrationMarks(){
+    // subtle reveal as you scroll (keeps the “archival” vibe)
+    const maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.max(0, Math.min(1, window.scrollY / maxY));
+    const eased = Math.pow(p, 0.72);
+
+    const marksMax = 0.085;
+    const marksOpacity = eased * marksMax;
+
+    document.documentElement.style.setProperty('--marks-opacity', marksOpacity.toFixed(3));
+  }
+
+  function onScroll() {
+    const vh = window.innerHeight;
+    let nextIndex = currentIndex;
+
+    stanzas.forEach(wrapper => {
+      const rect = wrapper.getBoundingClientRect();
+      const index = Number(wrapper.dataset.image) - 1;
+
+      if (rect.top < vh * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reveal-threshold'))) {
+        wrapper.querySelector('.stanza').classList.add('show');
+        nextIndex = index;
+      }
+    });
+
+    if (nextIndex !== currentIndex && nextIndex >= 0) {
+      activeImage.src = images[nextIndex].src;
+
+      const scale = (typeof images[nextIndex].scale === "number") ? images[nextIndex].scale : 1;
+      activeImage.style.transform = `rotate(${images[nextIndex].tilt}) scale(${scale})`;
+      activeImage.classList.add('visible');
+
+      activeImageLink.href = images[nextIndex].link;
+
+      captionPanel.innerHTML = i18n[currentLang].captionsHTML[nextIndex];
+      captionPanel.classList.add('visible');
+
+      currentIndex = nextIndex;
+      applyRelatedDimming(currentIndex);
+    } else if (currentIndex >= 0) {
+      applyRelatedDimming(currentIndex);
+    }
+
+    checkFullyReadable();
+    updateEndMode();
+    updateReturnTop();
+    updateRegistrationMarks();
+  }
+
+  langBtn.addEventListener('click', () => {
+    setLanguage(currentLang === "en" ? "es" : "en");
+  });
+
+  returnTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* ===== “Heavier” scroll (wheel only), tuned ===== */
+  (function enableHeavierScroll(){
+    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+    if (isTouch) return;
+
+    const SCROLL_MULTIPLIER = 0.27;
+    const SMOOTHING = 0.18;
+    const MIN_DELTA = 0.5;
+
+    let targetY = window.scrollY;
+    let currentY = window.scrollY;
+    let rafId = null;
+
+    function clamp(val, min, max){ return Math.max(min, Math.min(max, val)); }
+
+    function animate(){
+      rafId = null;
+
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      targetY = clamp(targetY, 0, maxY);
+
+      const diff = targetY - currentY;
+      currentY += diff * SMOOTHING;
+
+      if (Math.abs(diff) < 0.5) currentY = targetY;
+
+      window.scrollTo(0, currentY);
+
+      if (Math.abs(targetY - currentY) > 0.5) {
+        rafId = requestAnimationFrame(animate);
+      }
+    }
+
+    window.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) return;
+      if (Math.abs(e.deltaY) < MIN_DELTA) return;
+
+      e.preventDefault();
+
+      targetY += e.deltaY * SCROLL_MULTIPLIER;
+
+      if (!rafId) {
+        currentY = window.scrollY;
+        targetY = window.scrollY + (e.deltaY * SCROLL_MULTIPLIER);
+        rafId = requestAnimationFrame(animate);
+      }
+    }, { passive: false });
+
+    window.addEventListener('scroll', () => {
+      if (!rafId) {
+        targetY = window.scrollY;
+        currentY = window.scrollY;
+      }
+    }, { passive: true });
+  })();
+  /* ================================================ */
+
+  // init
+  setLanguage("en");
+  endNoteInner.innerHTML = i18n[currentLang].endNoteHTML;
+
+  window.addEventListener('scroll', onScroll);
+  onScroll();
+</script>
+
+</body>
+</html>
